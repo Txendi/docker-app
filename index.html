@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Master en Docker: Guía de Examen DAW</title>
+    <style>
+        :root {
+            --docker-blue: #0db7ed;
+            --linux-orange: #e95420;
+            --code-bg: #1e1e1e;
+            --text-main: #334155;
+            --bg-body: #f8fafc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: linear-gradient(135deg, #021d35, #0db7ed);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 25px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-left: 8px solid var(--docker-blue);
+        }
+
+        .section.mysql {
+            border-left-color: #f29111;
+        }
+
+        .section.extra {
+            border-left-color: #8b5cf6;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #021d35;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Cascadia Code', 'Courier New', monospace;
+            position: relative;
+        }
+
+        code {
+            color: #ec4899;
+            background: #fce7f3;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .cmd {
+            color: #4ade80;
+        }
+
+        /* Verde para comandos */
+        .comment {
+            color: #6a9955;
+            font-style: italic;
+        }
+
+        .path {
+            color: #9cdcfe;
+            font-weight: bold;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .badge {
+            background: #021d35;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 0.8em;
+        }
+
+        .tip {
+            background: #dcfce7;
+            border: 1px solid #16a34a;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>🐳 Docker & Compose Master Guide</h1>
+            <p>Despliegue de Servidores Web + Base de Datos</p>
+        </header>
+
+        <div class="section">
+            <h2>📂 Estructura del Proyecto (Checklist)</h2>
+            <p>Antes de lanzar nada, tu carpeta <span class="path">docker-app</span> debe verse así [cite: 458-465,
+                489-497]:</p>
+            <pre>
+docker-app/
+├── <span class="path">apache/</span>
+│   └── Dockerfile <span class="comment">(Receta Web)</span>
+├── <span class="path">mysql/</span>
+│   ├── Dockerfile <span class="comment">(Receta BD)</span>
+│   └── bbdd.sql   <span class="comment">(Datos iniciales)</span>
+├── <span class="path">TSTWEB/</span>    <span class="comment">(Código fuente clonado)</span>
+└── <span class="path">docker-compose.yml</span> <span class="comment">(El Director)</span></pre>
+        </div>
+
+        <div class="grid">
+            <div class="section">
+                <h2>🌐 Dockerfile: Servidor Web</h2>
+                <p><span class="badge">apache/Dockerfile</span></p>
+                <pre>
+<span class="comment"># Imagen oficial con PHP y Apache [cite: 360, 471]</span>
+FROM php:8.2-apache
+
+<span class="comment"># Extensiones para hablar con MySQL [cite: 362, 473]</span>
+RUN docker-php-ext-install pdo pdo_mysql mysqli
+
+<span class="comment"># Copiamos la web al directorio de Apache [cite: 364-370, 475-478]</span>
+COPY ./TSTWEB/ /var/www/html/</pre>
+            </div>
+
+            <div class="section mysql">
+                <h2>🗄️ Dockerfile: Base de Datos</h2>
+                <p><span class="badge">mysql/Dockerfile</span></p>
+                <pre>
+<span class="comment"># Imagen estable de MySQL [cite: 417, 480]</span>
+FROM mysql:8.4
+
+<span class="comment"># Carga automática del SQL [cite: 415, 418, 481]</span>
+COPY mysql/bbdd.sql /docker-entrypoint-initdb.d/</pre>
+                <div class="tip">🎯 <strong>Tip de Examen:</strong> Docker ejecuta cualquier .sql en esa carpeta solo la
+                    primera vez que se crea el volumen.</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>orchestration_service 🎼 Docker Compose (El Corazón)</h2>
+            <p><span class="badge">docker-compose.yml</span></p>
+            <pre>
+<span class="keyword">services:</span>
+  <span class="keyword">mysql:</span>
+    <span class="keyword">build:</span> .
+    <span class="keyword">dockerfile:</span> mysql/Dockerfile
+    <span class="keyword">environment:</span>
+      <span class="string">MYSQL_ROOT_PASSWORD:</span> pass <span class="comment"># Cambiar si el profe pide otra [cite: 517, 532]</span>
+    <span class="keyword">volumes:</span>
+      - datadir:/var/lib/mysql <span class="comment"># Persistencia de datos [cite: 519, 532]</span>
+    <span class="keyword">networks:</span>
+      - my-network
+
+  <span class="keyword">apache:</span>
+    <span class="keyword">build:</span> .
+    <span class="keyword">dockerfile:</span> apache/Dockerfile
+    <span class="keyword">depends_on:</span>
+      - mysql <span class="comment"># Espera a la base de datos [cite: 506-507, 531]</span>
+    <span class="keyword">ports:</span>
+      - <span class="string">"8080:80"</span> <span class="comment"># [Puerto PC : Puerto Docker] [cite: 509, 532]</span>
+    <span class="keyword">networks:</span>
+      - my-network
+
+<span class="keyword">networks:</span>
+  <span class="keyword">my-network:</span> <span class="comment"># Red interna para que se vean [cite: 522-523, 527]</span>
+
+<span class="keyword">volumes:</span>
+  <span class="keyword">datadir:</span> <span class="comment"># Espacio en disco para la BD [cite: 524-525, 527]</span></pre>
+        </div>
+
+        <div class="section extra">
+            <h2>🚀 Comandos de Supervivencia e Imagen del Examen</h2>
+            <div class="grid">
+                <div>
+                    <h3>Comandos Clave</h3>
+                    <ul>
+                        <li><code class="cmd">docker compose up --build</code>: Levantar todo (leyendo cambios). [cite:
+                            526]</li>
+                        <li><code class="cmd">docker compose down</code>: Apagar y borrar contenedores.</li>
+                        <li><code class="cmd">docker ps</code>: Ver qué hay encendido. [cite: 335]</li>
+                        <li><code class="cmd">docker logs [nombre]</code>: Ver por qué falla algo.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Resolución de Nombres (Parte 6)</h3>
+                    <p>Si el PDF tiene la parte 6 vacía, edita el archivo <code>hosts</code>:</p>
+                    <code>127.0.0.1 www.tstweb.es</code>
+                    <p>Acceso final: <span class="path">http://www.tstweb.es:8080</span></p>
+                </div>
+            </div>
+        </div>
+
+        <footer style="text-align: center; padding: 20px; color: #64748b;">
+            <p>Recuerda: Si algo no funciona, <strong>reinicia</strong>. Si sigue sin funcionar, <strong>revisa las
+                    rutas</strong>. ¡A por el 10!</p>
+        </footer>
+    </div>
+
+</body>
+
+</html>
